@@ -36,6 +36,7 @@ export function compareToTarget(note, currentState) {
   const statuses = {};
   const mismatches = [];
   const pending = [];
+  const postureWarnings = [];
 
   for (const id of DETECTABLE_SIX) {
     const target = note.fingers[id];
@@ -48,7 +49,13 @@ export function compareToTarget(note, currentState) {
     }
 
     if (current === target) {
-      statuses[id] = "ok";
+      const warning = getPostureWarning(id, target, currentState?.perFinger?.[id]);
+      if (warning) {
+        statuses[id] = "caution";
+        postureWarnings.push(warning);
+      } else {
+        statuses[id] = "ok";
+      }
       continue;
     }
 
@@ -62,9 +69,11 @@ export function compareToTarget(note, currentState) {
   return {
     statuses,
     mismatches,
+    postureWarnings,
     pending,
     allKnown: pending.length === 0,
     allOk: pending.length === 0 && mismatches.length === 0,
+    allClean: pending.length === 0 && mismatches.length === 0 && postureWarnings.length === 0,
     gradable: !REFERENCE_ONLY_NOTES.has(note.id),
   };
 }
@@ -102,6 +111,14 @@ export function buildFeedback({ note, comparison, hasCalibration, cameraReady, h
     return { kind: "ok", badge: "정답", text: "정답! 다음 음으로 이어가도 좋아요." };
   }
 
+  if (comparison.allOk && comparison.postureWarnings?.length) {
+    return {
+      kind: "warn",
+      badge: "자세",
+      text: comparison.postureWarnings.slice(0, 2).map((item) => item.message).join(" · "),
+    };
+  }
+
   if (comparison.allOk) {
     return { kind: "ok", badge: "유지", text: "정확해요! 자세를 유지하세요." };
   }
@@ -121,4 +138,51 @@ export function isReferenceOnly(note) {
 function toInstruction(item) {
   const label = FINGER_LABELS_KO[item.id];
   return item.action === "press" ? `${label}를 누르세요` : `${label}를 떼세요`;
+}
+
+function getPostureWarning(id, target, perFinger) {
+  if (!perFinger || perFinger.pending) {
+    return null;
+  }
+
+  const label = FINGER_LABELS_KO[id];
+
+  if (perFinger.inferred) {
+    return {
+      id,
+      kind: "occlusion",
+      message: `${label}가 잠깐 가려져 이전 상태로 추정 중입니다`,
+    };
+  }
+
+  if (perFinger.confidence < 0.56) {
+    return {
+      id,
+      kind: "unstable",
+      message: `${label} 판정이 흔들려요. 손끝이 더 잘 보이게 해주세요`,
+    };
+  }
+
+  const feature = perFinger.feature;
+  if (!feature) {
+    return null;
+  }
+
+  if (target === 1 && feature.curl < Math.PI * 0.2 && feature.extension > 0.72) {
+    return {
+      id,
+      kind: "flat",
+      message: `${label} 운지는 맞아요. 손끝을 조금 더 둥글게 세워 보세요`,
+    };
+  }
+
+  if (target === 0 && feature.curl > Math.PI * 0.72 && feature.tipLift < 0.18) {
+    return {
+      id,
+      kind: "hover",
+      message: `${label}를 뗀 상태가 애매해요. 손끝을 조금 더 들어 주세요`,
+    };
+  }
+
+  return null;
 }

@@ -49,8 +49,10 @@ export function renderFingeringDiagram(container, note, comparison, currentState
         <text x="86" y="4" fill="#66706f" font-size="12">뗌</text>
         <circle cx="142" cy="0" r="7" fill="#fff" stroke="#1f8f55" stroke-width="4"/>
         <text x="156" y="4" fill="#66706f" font-size="12">맞음</text>
-        <circle cx="212" cy="0" r="7" fill="#fff" stroke="#c93535" stroke-width="4"/>
-        <text x="226" y="4" fill="#66706f" font-size="12">교정</text>
+        <circle cx="212" cy="0" r="7" fill="#fff" stroke="#d89b16" stroke-width="4"/>
+        <text x="226" y="4" fill="#66706f" font-size="12">자세</text>
+        <circle cx="282" cy="0" r="7" fill="#fff" stroke="#c93535" stroke-width="4"/>
+        <text x="296" y="4" fill="#66706f" font-size="12">교정</text>
       </g>
     </svg>
   `;
@@ -111,6 +113,7 @@ function renderKey(key, fullKeys, comparison, currentState) {
 
 function colorForStatus(status) {
   if (status === "ok") return "#1f8f55";
+  if (status === "caution") return "#d89b16";
   if (status === "press" || status === "lift") return "#c93535";
   if (status === "pending") return "#899099";
   return "#202327";

@@ -144,7 +144,9 @@ export class CoachUI {
       const status = comparison?.statuses?.[id] ?? "pending";
       const chip = document.createElement("div");
       chip.className = `finger-chip ${statusClass(status)}`;
-      const valueText = state === null || state === undefined ? "대기" : state ? "누름" : "뗌";
+      const inferred = currentState?.perFinger?.[id]?.inferred;
+      const valueText =
+        state === null || state === undefined ? "대기" : `${inferred ? "추정 " : ""}${state ? "누름" : "뗌"}`;
       const confidence = currentState?.perFinger?.[id]?.confidence ?? 0;
       chip.innerHTML = `
         <strong>${escapeHtml(FINGER_LABELS_KO[id])}</strong>
@@ -181,6 +183,7 @@ export class CoachUI {
 
 function statusClass(status) {
   if (status === "ok") return "ok";
+  if (status === "caution") return "caution";
   if (status === "press" || status === "lift") return "bad";
   return "pending";
 }

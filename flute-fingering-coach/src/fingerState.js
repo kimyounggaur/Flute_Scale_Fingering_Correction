@@ -7,15 +7,20 @@ const FINGER_LANDMARKS = {
 };
 
 export class SixFingerClassifier {
-  constructor({ windowSize = 5 } = {}) {
+  constructor({ windowSize = 5, dropoutTolerance = 6 } = {}) {
     this.windowSize = windowSize;
+    this.dropoutTolerance = dropoutTolerance;
     this.histories = createEmptyHistories();
     this.lastStates = Object.fromEntries(DETECTABLE_SIX.map((id) => [id, null]));
+    this.lastPerFinger = Object.fromEntries(DETECTABLE_SIX.map((id) => [id, null]));
+    this.missingCounts = Object.fromEntries(DETECTABLE_SIX.map((id) => [id, 0]));
   }
 
   reset() {
     this.histories = createEmptyHistories();
     this.lastStates = Object.fromEntries(DETECTABLE_SIX.map((id) => [id, null]));
+    this.lastPerFinger = Object.fromEntries(DETECTABLE_SIX.map((id) => [id, null]));
+    this.missingCounts = Object.fromEntries(DETECTABLE_SIX.map((id) => [id, 0]));
   }
 
   classify(features, calibration) {
@@ -28,7 +33,7 @@ export class SixFingerClassifier {
       const feature = features[id];
       const cal = calibration?.fingers?.[id];
 
-      if (!feature || !Number.isFinite(feature.value) || !cal?.usable) {
+      if (!cal?.usable) {
         fingers[id] = null;
         perFinger[id] = {
           state: null,
@@ -39,6 +44,18 @@ export class SixFingerClassifier {
         continue;
       }
 
+      if (!feature || !Number.isFinite(feature.value)) {
+        const inferred = this.inferMissingFinger(id);
+        fingers[id] = inferred.state;
+        perFinger[id] = inferred;
+        if (!inferred.pending) {
+          knownCount += 1;
+          confidenceTotal += inferred.confidence;
+        }
+        continue;
+      }
+
+      this.missingCounts[id] = 0;
       const rawState = classifyFeature(feature.value, cal, this.lastStates[id]);
       const history = this.histories[id];
       history.push(rawState ? 1 : 0);
@@ -57,7 +74,10 @@ export class SixFingerClassifier {
         feature,
         confidence,
         pending: false,
+        inferred: false,
+        missingFrames: 0,
       };
+      this.lastPerFinger[id] = perFinger[id];
       knownCount += 1;
       confidenceTotal += confidence;
     }
@@ -67,6 +87,34 @@ export class SixFingerClassifier {
       perFinger,
       ready: knownCount === DETECTABLE_SIX.length,
       confidence: knownCount ? confidenceTotal / knownCount : 0,
+    };
+  }
+
+  inferMissingFinger(id) {
+    this.missingCounts[id] += 1;
+    const lastState = this.lastStates[id];
+    const last = this.lastPerFinger[id];
+
+    if (lastState === null || this.missingCounts[id] > this.dropoutTolerance) {
+      return {
+        state: null,
+        feature: null,
+        confidence: 0,
+        pending: true,
+        inferred: false,
+        missingFrames: this.missingCounts[id],
+      };
+    }
+
+    const decay = Math.pow(0.78, this.missingCounts[id]);
+    return {
+      state: lastState,
+      rawState: lastState,
+      feature: last?.feature ?? null,
+      confidence: clamp((last?.confidence ?? 0.48) * decay, 0.18, 0.62),
+      pending: false,
+      inferred: true,
+      missingFrames: this.missingCounts[id],
     };
   }
 }

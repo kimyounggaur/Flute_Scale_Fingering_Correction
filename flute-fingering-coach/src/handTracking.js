@@ -39,6 +39,7 @@ const TIP_TO_FINGER = {
 
 const STATUS_COLORS = {
   ok: "#1f8f55",
+  caution: "#d89b16",
   press: "#c93535",
   lift: "#c93535",
   pending: "#899099",

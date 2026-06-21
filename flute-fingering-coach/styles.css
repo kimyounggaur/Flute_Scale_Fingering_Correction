@@ -353,6 +353,11 @@ select:hover {
   border-color: color-mix(in srgb, var(--danger) 48%, var(--line));
 }
 
+.finger-chip.caution {
+  background: #fff6db;
+  border-color: #d89b16;
+}
+
 .finger-chip.pending {
   background: #f3f3f3;
 }
