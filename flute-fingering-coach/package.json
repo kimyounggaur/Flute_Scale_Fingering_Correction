@@ -1,0 +1,10 @@
+{
+  "name": "flute-fingering-coach",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "npx --yes serve . -l 4173",
+    "check": "node --check src/main.js && node --check src/handTracking.js && node --check src/fingerState.js && node --check src/calibration.js && node --check src/compare.js && node --check src/diagram.js && node --check src/ui.js"
+  }
+}

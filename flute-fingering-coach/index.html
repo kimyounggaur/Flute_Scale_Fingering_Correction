@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta
+      name="description"
+      content="웹캠으로 손 운지를 인식해 표준 플루트 운지와 비교하는 클라이언트 사이드 학습 앱"
+    />
+    <title>플루트 운지 코치</title>
+    <link
+      rel="icon"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%230f8f84'/%3E%3Cpath d='M14 39 47 16l3 4-33 23z' fill='white' opacity='.96'/%3E%3Ccircle cx='28' cy='32' r='4' fill='%230f8f84'/%3E%3Ccircle cx='38' cy='25' r='4' fill='%230f8f84'/%3E%3C/svg%3E"
+    />
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <div class="app-shell">
+      <header class="app-header">
+        <div class="brand-block">
+          <p class="eyebrow">Flute Fingering Coach</p>
+          <h1>플루트 운지 코치</h1>
+        </div>
+
+        <div class="header-actions" aria-label="주요 제어">
+          <button class="button button-primary" id="startCameraBtn" type="button">
+            카메라 시작
+          </button>
+          <button class="button" id="calibrateBtn" type="button">
+            캘리브레이션
+          </button>
+          <button class="button button-quiet" id="swapHandsBtn" type="button" aria-pressed="false">
+            좌/우 보정
+          </button>
+          <label class="toggle">
+            <input id="autoNextToggle" type="checkbox" checked />
+            <span>자동 다음</span>
+          </label>
+          <label class="toggle">
+            <input id="voiceToggle" type="checkbox" />
+            <span>음성</span>
+          </label>
+        </div>
+      </header>
+
+      <main class="workspace">
+        <section class="panel camera-panel" aria-labelledby="cameraHeading">
+          <div class="panel-heading">
+            <div>
+              <p class="panel-kicker">웹캠</p>
+              <h2 id="cameraHeading">손 인식</h2>
+            </div>
+            <div class="status-stack">
+              <span class="status-pill" id="cameraStatus">대기</span>
+              <span class="status-pill muted" id="trackingStatus">HandLandmarker 대기</span>
+            </div>
+          </div>
+
+          <div class="video-stage" id="videoStage">
+            <video id="webcamVideo" playsinline muted autoplay></video>
+            <canvas id="overlayCanvas" aria-hidden="true"></canvas>
+            <div class="camera-placeholder" id="cameraPlaceholder">
+              <strong>카메라 준비</strong>
+              <span>시작 후 양손을 화면 안에 넣어 주세요.</span>
+            </div>
+          </div>
+
+          <div class="calibration-panel" id="calibrationPanel">
+            <div>
+              <p class="panel-kicker">캘리브레이션</p>
+              <strong id="calibrationTitle">저장된 기준 없음</strong>
+              <span id="calibrationText">여섯 손가락의 누름/뗌 기준을 먼저 잡습니다.</span>
+            </div>
+            <div class="progress-track" aria-hidden="true">
+              <span id="calibrationProgress"></span>
+            </div>
+          </div>
+
+          <div class="debug-panel">
+            <div class="debug-heading">
+              <strong>실시간 6손가락 판정</strong>
+              <span id="fpsLabel">-- fps</span>
+            </div>
+            <div class="finger-grid" id="fingerDebugGrid"></div>
+          </div>
+        </section>
+
+        <section class="panel coach-panel" aria-labelledby="coachHeading">
+          <div class="panel-heading">
+            <div>
+              <p class="panel-kicker">선택한 음</p>
+              <h2 id="coachHeading"><span id="selectedSolfege">도</span> <span id="selectedNoteId">C4</span></h2>
+            </div>
+            <span class="status-pill" id="noteBand">저음역</span>
+          </div>
+
+          <figure class="flute-reference">
+            <img
+              src="./assets/realistic-3d-detailed-classical-flute.jpg"
+              alt="플루트 키 배열 참조 이미지"
+            />
+          </figure>
+
+          <div class="diagram-wrap" id="diagramContainer" aria-label="표준 운지 도식"></div>
+
+          <div class="note-meta">
+            <p id="noteComment">표준 운지 데이터를 불러오는 중입니다.</p>
+            <p class="limitation" id="noteLimitation" hidden></p>
+          </div>
+
+          <div class="note-picker" aria-label="음 선택">
+            <div class="note-picker-head">
+              <strong>C장조 한 옥타브</strong>
+              <select id="allNoteSelect" aria-label="전체 37음 운지표"></select>
+            </div>
+            <div class="note-buttons" id="noteButtons"></div>
+          </div>
+        </section>
+      </main>
+
+      <footer class="feedback-bar" aria-live="polite">
+        <div>
+          <span class="feedback-badge" id="feedbackBadge">준비</span>
+          <p id="feedbackText">카메라와 캘리브레이션을 준비해 주세요.</p>
+        </div>
+        <div class="hold-panel" aria-label="정답 유지 진행도">
+          <span>유지</span>
+          <div class="hold-track"><span id="holdProgress"></span></div>
+          <strong id="holdLabel">0%</strong>
+        </div>
+      </footer>
+    </div>
+
+    <script type="module" src="./src/main.js"></script>
+  </body>
+</html>

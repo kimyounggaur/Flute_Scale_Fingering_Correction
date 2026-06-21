@@ -1,0 +1,9 @@
+node_modules/
+dist/
+build/
+.DS_Store
+Thumbs.db
+
+# Local verification artifacts
+flute-fingering-coach/.playwright-cli/
+flute-fingering-coach/output/

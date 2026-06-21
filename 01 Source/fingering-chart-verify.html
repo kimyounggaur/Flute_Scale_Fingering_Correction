@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>플룻 운지 데이터 시각 검증 · Fingering Data Verify</title>
+<!--
+  fingering-chart-verify.html
+  ---------------------------------------------------------------------------
+  flute-fingering-coach/src/fingeringData.js 의 37음 운지 데이터를 SVG 도식으로 렌더.
+  데이터(ROWS/RENDER_KEYS)는 fingeringData.js + getFullKeys()에서 자동 추출해 인라인됨
+  (드리프트 방지: 데이터 수정 시 tools/build-verify-page.mjs 로 재생성).
+  더블클릭으로 열림(독립 실행). 위쪽에 01 Source 원본 차트를 함께 임베드해 눈으로 대조.
+  ---------------------------------------------------------------------------
+-->
+<style>
+  :root{
+    --bg:#eef1f5; --card:#fff; --ink:#1f2937; --line:#9aa3b2; --muted:#6b7280;
+    --hi:#16a34a; --mid:#d97706; --lo:#dc2626; --gold:#b8893a;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;padding:20px 16px 64px;background:var(--bg);color:var(--ink);
+    font-family:"Noto Sans KR","Malgun Gothic","Apple SD Gothic Neo",system-ui,Arial,sans-serif}
+  .wrap{max-width:1240px;margin:0 auto}
+  h1{font-size:22px;margin:0 0 4px}
+  .sub{color:var(--muted);font-size:13px;margin:0 0 16px;line-height:1.5}
+  .panel{background:var(--card);border-radius:14px;padding:16px 18px;margin:0 0 18px;
+    box-shadow:0 8px 26px rgba(30,40,70,.10)}
+  details summary{cursor:pointer;font-weight:700;font-size:15px;padding:4px 0}
+  details img{width:100%;height:auto;border-radius:8px;margin-top:10px;border:1px solid #e2e6ee}
+  .legend-row{display:flex;flex-wrap:wrap;gap:18px;align-items:center;font-size:13px;color:#374151}
+  .swatch{display:inline-flex;align-items:center;gap:6px}
+  .dot{width:14px;height:14px;border-radius:50%;border:1.6px solid var(--ink);display:inline-block}
+  .dot.closed{background:var(--ink)} .dot.open{background:#fff}
+  .pill{padding:1px 8px;border-radius:999px;color:#fff;font-size:11px;font-weight:700}
+  .sec-title{font-size:17px;font-weight:800;margin:22px 6px 10px;display:flex;align-items:center;gap:10px}
+  .sec-title::after{content:"";flex:1;height:1px;background:#cfd6e2}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(248px,1fr));gap:12px}
+  .card{background:var(--card);border-radius:12px;padding:10px 10px 8px;border-left:5px solid var(--line);
+    box-shadow:0 3px 10px rgba(30,40,70,.07)}
+  .card.hi{border-left-color:var(--hi)} .card.mid{border-left-color:var(--mid)} .card.lo{border-left-color:var(--lo)}
+  .chead{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin-bottom:2px}
+  .nname{font-weight:800;font-size:15px} .solf{color:var(--muted);font-size:12px;margin-left:4px}
+  .chart svg{width:100%;height:auto;display:block}
+  .cmt{font-size:11px;color:var(--muted);line-height:1.45;margin-top:4px;min-height:28px}
+  .keylabel{font-size:4px;fill:#94a3b8}
+  @media print{body{background:#fff}.panel,.card{box-shadow:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>🎼 플룻 운지 데이터 — 시각 검증 도식</h1>
+  <p class="sub">
+    <b id="count"></b> · 출처: <code>flute-fingering-coach/src/fingeringData.js</code> (closed-G#, 현대 Boehm C 플룻).
+    각 도식은 데이터의 <code>getFullKeys()</code> 결과를 그대로 그린 것이다. 아래 「원본 차트」와 한 음씩 대조해 검증하라.<br>
+    표기: ● 채움 = 누름/닫힘, ○ 빈원 = 뗌/열림. 키 순서 <code>Bb·T | 1 2 3 | G# | Dtr D#tr | 4 5 6 | Eb | C# C | Gz</code>.
+  </p>
+
+  <div class="panel">
+    <div class="legend-row">
+      <span class="swatch"><span class="dot closed"></span> 누름(1)</span>
+      <span class="swatch"><span class="dot open"></span> 뗌(0)</span>
+      <span class="swatch"><span class="pill" style="background:var(--hi)">신뢰도 ≥ 0.95</span></span>
+      <span class="swatch"><span class="pill" style="background:var(--mid)">0.90–0.94</span></span>
+      <span class="swatch"><span class="pill" style="background:var(--lo)">&lt; 0.90 (실물 차트 확인)</span></span>
+      <span class="swatch" style="color:var(--gold)">점선 = 대체 운지에서만 추가(예: C7 기즈모)</span>
+    </div>
+    <div class="chart" id="legendChart" style="max-width:360px;margin-top:8px"></div>
+  </div>
+
+  <div class="panel">
+    <details>
+      <summary>📄 원본 차트 보기 (01 Source · Gemini) — 펼쳐서 대조</summary>
+      <img src="01 Source/flute_standard_fingering_chart(Gemini).png"
+           alt="원본 표준 운지표"
+           onerror="this.insertAdjacentHTML('afterend','<p style=color:#dc2626>원본 이미지를 찾지 못함: 01 Source 폴더와 같은 위치에서 이 파일을 여세요.</p>');this.remove();" />
+    </details>
+  </div>
+
+  <div id="sections"></div>
+</div>
+
+<script>
+  // === 데이터 (fingeringData.js → getFullKeys()로 자동 추출, 인라인) ===
+  const ROWS = [{"id":"C4","solfege":"도","octaveBand":"저음역","confidence":0.98,"comment":"저음 도. 풋 C/C# 닫힘. MVP 6지가 D4와 동일.","keys":{"BbT":0,"T":1,"L1":1,"L2":1,"L3":1,"Gs":0,"Dtr":0,"Dstr":0,"R1":1,"R2":1,"R3":1,"Eb":0,"Cs":1,"C":1,"Gz":0,"GzAlt":0}},{"id":"C#4","solfege":"도#","octaveBand":"저음역","confidence":0.97,"comment":"저음 도#. 풋 C# 키로 RP=1.","keys":{"BbT":0,"T":1,"L1":1,"L2":1,"L3":1,"Gs":0,"Dtr":0,"Dstr":0,"R1":1,"R2":1,"R3":1,"Eb":0,"Cs":1,"C":0,"Gz":0,"GzAlt":0}},{"id":"D4","solfege":"레","octaveBand":"저음역","confidence":0.97,"comment":"Eb/풋키 없음, RP=0. MVP 6지가 C4와 동일.","keys":{"BbT":0,"T":1,"L1":1,"L2":1,"L3":1,"Gs":0,"Dtr":0,"Dstr":0,"R1":1,"R2":1,"R3":1,"Eb":0,"Cs":0,"C":0,"Gz":0,"GzAlt":0}},{"id":"D#4","solfege":"레#","octaveBand":"저음역","confidence":0.97,"comment":"Eb(D#)키 누름, RP=1.","keys":{"BbT":0,"T":1,"L1":1,"L2":1,"L3":1,"Gs":0,"Dtr":0,"Dstr":0,"R1":1,"R2":1,"R3":1,"Eb":1,"Cs":0,"C":0,"Gz":0,"GzAlt":0}},{"id":"E4","solfege":"미","octaveBand":"저음역","confidence":0.98,"comment":"R3 개방, Eb 유지.","keys":{"BbT":0,"T":1,"L1":1,"L2":1,"L3":1,"Gs":0,"Dtr":0,"Dstr":0,"R1":1,"R2":1,"R3":0,"Eb":1,"Cs":0,"C":0,"Gz":0,"GzAlt":0}},{"id":"F4","solfege":"파","octaveBand":"저음역","confidence":0.98,"comment":"표준 F4. Eb 유지.","keys":{"BbT":0,"T":1,"L1":1,"L2":1,"L3":1,"Gs":0,"Dtr":0,"Dstr":0,"R1":1,"R2":0,"R3":0,"Eb":1,"Cs":0,"C":0,"Gz":0,"GzAlt":0}},{"id":"F#4","solfege":"파#","octaveBand":"저음역","confidence":0.97,"comment":"F#은 R3(약지) 링키. Eb 유지.","keys":{"BbT":0,"T":1,"L1":1,"L2":1,"L3":1,"Gs":0,"Dtr":0,"Dstr":0,"R1":0,"R2":0,"R3":1,"Eb":1,"Cs":0,"C":0,"Gz":0,"GzAlt":0}},{"id":"G4","solfege":"솔","octaveBand":"저음역","confidence":0.98,"comment":"Eb 유지.","keys":{"BbT":0,"T":1,"L1":1,"L2":1,"L3":1,"Gs":0,"Dtr":0,"Dstr":0,"R1":0,"R2":0,"R3":0,"Eb":1,"Cs":0,"C":0,"Gz":0,"GzAlt":0}},{"id":"G#4","solfege":"솔#","octaveBand":"저음역","confidence":0.98,"comment":"클로즈드 G#: LP(G# 레버) 추가.","keys":{"BbT":0,"T":1,"L1":1,"L2":1,"L3":1,"Gs":1,"Dtr":0,"Dstr":0,"R1":0,"R2":0,"R3":0,"Eb":1,"Cs":0,"C":0,"Gz":0,"GzAlt":0}},{"id":"A4","solfege":"라","octaveBand":"저음역","confidence":0.98,"comment":"Eb 유지.","keys":{"BbT":0,"T":1,"L1":1,"L2":1,"L3":0,"Gs":0,"Dtr":0,"Dstr":0,"R1":0,"R2":0,"R3":0,"Eb":1,"Cs":0,"C":0,"Gz":0,"GzAlt":0}},{"id":"A#4","solfege":"라#","octaveBand":"저음역","confidence":0.96,"comment":"기본 원앤원(L1+R1). 대체: Bb 엄지레버.","keys":{"BbT":0,"T":1,"L1":1,"L2":0,"L3":0,"Gs":0,"Dtr":0,"Dstr":0,"R1":1,"R2":0,"R3":0,"Eb":1,"Cs":0,"C":0,"Gz":0,"GzAlt":0}},{"id":"B4","solfege":"시","octaveBand":"저음역","confidence":0.98,"comment":"엄지 B. Eb 유지.","keys":{"BbT":0,"T":1,"L1":1,"L2":0,"L3":0,"Gs":0,"Dtr":0,"Dstr":0,"R1":0,"R2":0,"R3":0,"Eb":1,"Cs":0,"C":0,"Gz":0,"GzAlt":0}},{"id":"C5","solfege":"도","octaveBand":"중음역","confidence":0.97,"comment":"엄지 OFF, L1만, Eb 유지.","keys":{"BbT":0,"T":0,"L1":1,"L2":0,"L3":0,"Gs":0,"Dtr":0,"Dstr":0,"R1":0,"R2":0,"R3":0,"Eb":1,"Cs":0,"C":0,"Gz":0,"GzAlt":0}},{"id":"C#5","solfege":"도#","octaveBand":"중음역","confidence":0.95,"comment":"전체 개방+Eb. 일부 차트는 Eb 없이 운지(RP=0).","keys":{"BbT":0,"T":0,"L1":0,"L2":0,"L3":0,"Gs":0,"Dtr":0,"Dstr":0,"R1":0,"R2":0,"R3":0,"Eb":1,"Cs":0,"C":0,"Gz":0,"GzAlt":0}},{"id":"D5","solfege":"레","octaveBand":"중음역","confidence":0.96,"comment":"L1 벤트, 여기엔 Eb 없음(RP=0).","keys":{"BbT":0,"T":1,"L1":0,"L2":1,"L3":1,"Gs":0,"Dtr":0,"Dstr":0,"R1":1,"R2":1,"R3":1,"Eb":0,"Cs":0,"C":0,"Gz":0,"GzAlt":0}},{"id":"D#5","solfege":"레#","octaveBand":"중음역","confidence":0.96,"comment":"L1 벤트, Eb 유지(RP=1).","keys":{"BbT":0,"T":1,"L1":0,"L2":1,"L3":1,"Gs":0,"Dtr":0,"Dstr":0,"R1":1,"R2":1,"R3":1,"Eb":1,"Cs":0,"C":0,"Gz":0,"GzAlt":0}},{"id":"E5","solfege":"미","octaveBand":"중음역","confidence":0.98,"comment":"E4와 동일. Eb 유지.","keys":{"BbT":0,"T":1,"L1":1,"L2":1,"L3":1,"Gs":0,"Dtr":0,"Dstr":0,"R1":1,"R2":1,"R3":0,"Eb":1,"Cs":0,"C":0,"Gz":0,"GzAlt":0}},{"id":"F5","solfege":"파","octaveBand":"중음역","confidence":0.98,"comment":"F4와 동일. Eb 유지.","keys":{"BbT":0,"T":1,"L1":1,"L2":1,"L3":1,"Gs":0,"Dtr":0,"Dstr":0,"R1":1,"R2":0,"R3":0,"Eb":1,"Cs":0,"C":0,"Gz":0,"GzAlt":0}},{"id":"F#5","solfege":"파#","octaveBand":"중음역","confidence":0.97,"comment":"F#은 R3. Eb 유지.","keys":{"BbT":0,"T":1,"L1":1,"L2":1,"L3":1,"Gs":0,"Dtr":0,"Dstr":0,"R1":0,"R2":0,"R3":1,"Eb":1,"Cs":0,"C":0,"Gz":0,"GzAlt":0}},{"id":"G5","solfege":"솔","octaveBand":"중음역","confidence":0.98,"comment":"G4와 동일. Eb 유지.","keys":{"BbT":0,"T":1,"L1":1,"L2":1,"L3":1,"Gs":0,"Dtr":0,"Dstr":0,"R1":0,"R2":0,"R3":0,"Eb":1,"Cs":0,"C":0,"Gz":0,"GzAlt":0}},{"id":"G#5","solfege":"솔#","octaveBand":"중음역","confidence":0.98,"comment":"클로즈드 G#: LP 추가.","keys":{"BbT":0,"T":1,"L1":1,"L2":1,"L3":1,"Gs":1,"Dtr":0,"Dstr":0,"R1":0,"R2":0,"R3":0,"Eb":1,"Cs":0,"C":0,"Gz":0,"GzAlt":0}},{"id":"A5","solfege":"라","octaveBand":"중음역","confidence":0.98,"comment":"A4와 동일. Eb 유지.","keys":{"BbT":0,"T":1,"L1":1,"L2":1,"L3":0,"Gs":0,"Dtr":0,"Dstr":0,"R1":0,"R2":0,"R3":0,"Eb":1,"Cs":0,"C":0,"Gz":0,"GzAlt":0}},{"id":"A#5","solfege":"라#","octaveBand":"중음역","confidence":0.96,"comment":"기본 원앤원(L1+R1). 대체: Bb 엄지레버.","keys":{"BbT":0,"T":1,"L1":1,"L2":0,"L3":0,"Gs":0,"Dtr":0,"Dstr":0,"R1":1,"R2":0,"R3":0,"Eb":1,"Cs":0,"C":0,"Gz":0,"GzAlt":0}},{"id":"B5","solfege":"시","octaveBand":"중음역","confidence":0.98,"comment":"엄지 B. Eb 유지.","keys":{"BbT":0,"T":1,"L1":1,"L2":0,"L3":0,"Gs":0,"Dtr":0,"Dstr":0,"R1":0,"R2":0,"R3":0,"Eb":1,"Cs":0,"C":0,"Gz":0,"GzAlt":0}},{"id":"C6","solfege":"도","octaveBand":"고음역","confidence":0.98,"comment":"엄지 OFF, L1, Eb. WFG 확인(1--|---Eb): Eb 누름 확정(검증자 RP=0 주장은 오류).","keys":{"BbT":0,"T":0,"L1":1,"L2":0,"L3":0,"Gs":0,"Dtr":0,"Dstr":0,"R1":0,"R2":0,"R3":0,"Eb":1,"Cs":0,"C":0,"Gz":0,"GzAlt":0}},{"id":"C#6","solfege":"도#","octaveBand":"고음역","confidence":0.98,"comment":"전체 개방+Eb. WFG 확인(---|---Eb).","keys":{"BbT":0,"T":0,"L1":0,"L2":0,"L3":0,"Gs":0,"Dtr":0,"Dstr":0,"R1":0,"R2":0,"R3":0,"Eb":1,"Cs":0,"C":0,"Gz":0,"GzAlt":0}},{"id":"D6","solfege":"레","octaveBand":"고음역","confidence":0.98,"comment":"L1 벤트, 오른손 OFF, Eb. WFG 확인(T -23|---Eb).","keys":{"BbT":0,"T":1,"L1":0,"L2":1,"L3":1,"Gs":0,"Dtr":0,"Dstr":0,"R1":0,"R2":0,"R3":0,"Eb":1,"Cs":0,"C":0,"Gz":0,"GzAlt":0}},{"id":"D#6","solfege":"레#","octaveBand":"고음역","confidence":0.97,"comment":"풀 운지+G#+Eb. WFG 확인(T 123G#|123Eb).","keys":{"BbT":0,"T":1,"L1":1,"L2":1,"L3":1,"Gs":1,"Dtr":0,"Dstr":0,"R1":1,"R2":1,"R3":1,"Eb":1,"Cs":0,"C":0,"Gz":0,"GzAlt":0}},{"id":"E6","solfege":"미","octaveBand":"고음역","confidence":0.98,"comment":"L3 개방 벤트. WFG 확인(T 12-|12-Eb).","keys":{"BbT":0,"T":1,"L1":1,"L2":1,"L3":0,"Gs":0,"Dtr":0,"Dstr":0,"R1":1,"R2":1,"R3":0,"Eb":1,"Cs":0,"C":0,"Gz":0,"GzAlt":0}},{"id":"F6","solfege":"파","octaveBand":"고음역","confidence":0.97,"comment":"L2 개방 벤트. WFG 확인(T 1-3|1--Eb).","keys":{"BbT":0,"T":1,"L1":1,"L2":0,"L3":1,"Gs":0,"Dtr":0,"Dstr":0,"R1":1,"R2":0,"R3":0,"Eb":1,"Cs":0,"C":0,"Gz":0,"GzAlt":0}},{"id":"F#6","solfege":"파#","octaveBand":"고음역","confidence":0.97,"comment":"L2 벤트, R3. WFG 확인(B 1-3|--3Eb).","keys":{"BbT":0,"T":1,"L1":1,"L2":0,"L3":1,"Gs":0,"Dtr":0,"Dstr":0,"R1":0,"R2":0,"R3":1,"Eb":1,"Cs":0,"C":0,"Gz":0,"GzAlt":0}},{"id":"G6","solfege":"솔","octaveBand":"고음역","confidence":0.98,"comment":"엄지 OFF 벤트. WFG 확인(123|---Eb).","keys":{"BbT":0,"T":0,"L1":1,"L2":1,"L3":1,"Gs":0,"Dtr":0,"Dstr":0,"R1":0,"R2":0,"R3":0,"Eb":1,"Cs":0,"C":0,"Gz":0,"GzAlt":0}},{"id":"G#6","solfege":"솔#","octaveBand":"고음역","confidence":0.97,"comment":"엄지 OFF, L1 개방, G#. WFG 확인(-23G#|---Eb).","keys":{"BbT":0,"T":0,"L1":0,"L2":1,"L3":1,"Gs":1,"Dtr":0,"Dstr":0,"R1":0,"R2":0,"R3":0,"Eb":1,"Cs":0,"C":0,"Gz":0,"GzAlt":0}},{"id":"A6","solfege":"라","octaveBand":"고음역","confidence":0.97,"comment":"엄지+L2+R1+Eb. WFG 확인(T -2-|1--Eb).","keys":{"BbT":0,"T":1,"L1":0,"L2":1,"L3":0,"Gs":0,"Dtr":0,"Dstr":0,"R1":1,"R2":0,"R3":0,"Eb":1,"Cs":0,"C":0,"Gz":0,"GzAlt":0}},{"id":"A#6","solfege":"라#","octaveBand":"고음역","confidence":0.96,"comment":"WFG 확인(T ---|1D--): R1 + D 트릴키(trillD). Eb 없음. 9지 모델 표현 불가→도식에 트릴키 표기.","keys":{"BbT":0,"T":1,"L1":0,"L2":0,"L3":0,"Gs":0,"Dtr":1,"Dstr":0,"R1":1,"R2":0,"R3":0,"Eb":0,"Cs":0,"C":0,"Gz":0,"GzAlt":0}},{"id":"B6","solfege":"시","octaveBand":"고음역","confidence":0.96,"comment":"WFG 확인(B 1-3|--D#-): L1+L3 + D# 트릴키(trillDs). Eb 없음. 9지 표현 불가.","keys":{"BbT":0,"T":1,"L1":1,"L2":0,"L3":1,"Gs":0,"Dtr":0,"Dstr":1,"R1":0,"R2":0,"R3":0,"Eb":0,"Cs":0,"C":0,"Gz":0,"GzAlt":0}},{"id":"C7","solfege":"도","octaveBand":"고음역","confidence":0.96,"comment":"WFG 확인(123G#|1--): 엄지 OFF, L123+G#+R1. B-풋은 기즈모(gizmoAlt) 추가, C-풋은 그대로.","keys":{"BbT":0,"T":0,"L1":1,"L2":1,"L3":1,"Gs":1,"Dtr":0,"Dstr":0,"R1":1,"R2":0,"R3":0,"Eb":0,"Cs":0,"C":0,"Gz":0,"GzAlt":1}}];
+  const RENDER_KEYS = [{"id":"BbT","label":"Bb","desc":"엄지 Bb 레버"},{"id":"T","label":"T","desc":"엄지 B"},{"id":"L1","label":"1","desc":"왼손 검지"},{"id":"L2","label":"2","desc":"왼손 중지"},{"id":"L3","label":"3","desc":"왼손 약지"},{"id":"Gs","label":"G#","desc":"왼손 새끼 G# 레버"},{"id":"Dtr","label":"Dtr","desc":"D 트릴키 (오른손 검지측)"},{"id":"Dstr","label":"D#tr","desc":"D# 트릴키"},{"id":"R1","label":"4","desc":"오른손 검지"},{"id":"R2","label":"5","desc":"오른손 중지"},{"id":"R3","label":"6","desc":"오른손 약지"},{"id":"Eb","label":"Eb","desc":"오른손 새끼 Eb/D# 키"},{"id":"Cs","label":"C#","desc":"풋 조인트 저음 C# 키"},{"id":"C","label":"C","desc":"풋 조인트 저음 C 키"},{"id":"Gz","label":"Gz","desc":"B-풋 기즈모(기본 운지)"}];
+
+  // === 도식 키 좌표 (소스 차트 레이아웃 모사) ===
+  const POS = {
+    BbT:{t:'rect',x:6,y:28,w:7,h:9},   T:{t:'circ',x:20,y:33,r:5},
+    L1:{t:'circ',x:40,y:48,r:7},  L2:{t:'circ',x:56,y:48,r:7},  L3:{t:'circ',x:72,y:48,r:7},
+    Gs:{t:'circ',x:72,y:68,r:5},
+    Dtr:{t:'rect',x:88,y:30,w:6,h:9}, Dstr:{t:'rect',x:96,y:30,w:6,h:9},
+    R1:{t:'circ',x:118,y:48,r:7}, R2:{t:'circ',x:134,y:48,r:7}, R3:{t:'circ',x:150,y:48,r:7},
+    Eb:{t:'ell',x:166,y:68,rx:7,ry:5}, Cs:{t:'ell',x:166,y:48,rx:7,ry:5}, C:{t:'ell',x:182,y:48,rx:7,ry:5},
+    Gz:{t:'rect',x:196,y:61,w:7,h:9},
+  };
+
+  function keyShape(id, on, alt){
+    const p = POS[id]; if(!p) return '';
+    const optional = !on && alt;
+    const fill = on ? 'var(--ink)' : (optional ? '#efe6d2' : '#fff');
+    const dash = optional ? ' stroke-dasharray="2 1.4" stroke="var(--gold)"' : ' stroke="var(--ink)"';
+    const sw = ' stroke-width="1.3"';
+    if(p.t==='circ') return '<circle cx="'+p.x+'" cy="'+p.y+'" r="'+p.r+'" fill="'+fill+'"'+dash+sw+'/>';
+    if(p.t==='ell')  return '<ellipse cx="'+p.x+'" cy="'+p.y+'" rx="'+p.rx+'" ry="'+p.ry+'" fill="'+fill+'"'+dash+sw+'/>';
+    if(p.t==='rect') return '<rect x="'+p.x+'" y="'+p.y+'" width="'+p.w+'" height="'+p.h+'" rx="1.5" fill="'+fill+'"'+dash+sw+'/>';
+    return '';
+  }
+
+  function diagram(keys, withLabels){
+    let s = '<svg viewBox="0 0 216 94" xmlns="http://www.w3.org/2000/svg">';
+    s += '<line x1="30" y1="48" x2="207" y2="48" stroke="var(--line)" stroke-width="2.4" stroke-linecap="round"/>';
+    for(const k of RENDER_KEYS){
+      const alt = (k.id==='Gz') ? (keys.GzAlt||0) : 0;
+      s += keyShape(k.id, keys[k.id]||0, alt);
+      if(withLabels){
+        const p = POS[k.id];
+        const ly = (p.t==='rect') ? p.y - 1.5 : (k.id==='Gs'||k.id==='Eb' ? p.y + 11 : p.y + 13);
+        const lx = (p.t==='rect') ? p.x + (p.w/2) : p.x;
+        s += '<text class="keylabel" x="'+lx+'" y="'+ly+'" text-anchor="middle">'+k.label+'</text>';
+      }
+    }
+    s += '</svg>';
+    return s;
+  }
+
+  function tier(c){ return c>=0.95 ? 'hi' : (c>=0.90 ? 'mid' : 'lo'); }
+  function tierColor(c){ return c>=0.95 ? 'var(--hi)' : (c>=0.90 ? 'var(--mid)' : 'var(--lo)'); }
+
+  // 범례 도식: 모든 키 열림(0) + 라벨
+  const emptyKeys = {}; RENDER_KEYS.forEach(k=>emptyKeys[k.id]=0);
+  document.getElementById('legendChart').innerHTML = diagram(emptyKeys, true);
+
+  // 카운트
+  const lo = ROWS.filter(r=>r.confidence<0.90).length;
+  document.getElementById('count').textContent =
+    ROWS.length + '음 (C4~C7) · 신뢰도<0.90 ' + lo + '음은 실물 차트 교차확인 권장';
+
+  // 옥타브밴드별 섹션
+  const order = ['저음역','중음역','고음역'];
+  const host = document.getElementById('sections');
+  for(const band of order){
+    const items = ROWS.filter(r=>r.octaveBand===band);
+    if(!items.length) continue;
+    const sec = document.createElement('div');
+    sec.innerHTML = '<div class="sec-title">'+band+' <span style="font-weight:500;font-size:13px;color:var(--muted)">('+items.length+'음)</span></div>';
+    const grid = document.createElement('div'); grid.className='grid';
+    for(const r of items){
+      const card = document.createElement('div');
+      card.className = 'card ' + tier(r.confidence);
+      card.innerHTML =
+        '<div class="chead"><div><span class="nname">'+r.id+'</span><span class="solf">'+r.solfege+'</span></div>'+
+        '<span class="pill" style="background:'+tierColor(r.confidence)+'">'+r.confidence.toFixed(2)+'</span></div>'+
+        '<div class="chart">'+diagram(r.keys, false)+'</div>'+
+        '<div class="cmt">'+(r.comment||'')+'</div>';
+      grid.appendChild(card);
+    }
+    sec.appendChild(grid); host.appendChild(sec);
+  }
+</script>
+</body>
+</html>
