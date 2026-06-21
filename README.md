@@ -11,6 +11,12 @@ npm start
 
 브라우저에서 `http://localhost:4173`을 엽니다. 카메라 권한이 필요하므로 `localhost` 또는 HTTPS 환경에서 실행해야 합니다.
 
+## 배포
+
+Production URL: https://flute-fingering-coach.vercel.app
+
+Vercel 프로젝트는 GitHub 저장소의 `main` 브랜치에 연결되어 있으며, `flute-fingering-coach/`를 Root Directory로 사용합니다. `main`에 push하면 production 배포가 자동으로 생성됩니다.
+
 ## 포함된 자료
 
 - `flute-fingering-coach/`: 실제 웹앱
